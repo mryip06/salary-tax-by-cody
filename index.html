@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>薪俸稅計算互動練習與測驗 | Salaries Tax Interactive Quiz</title>
+  
+  <!-- KaTeX 數學公式即時渲染支援 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"
+          onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}] });"></script>
+
+  <style>
+    :root {
+      --primary: #0056b3;
+      --primary-hover: #004085;
+      --success-bg: #d4edda;
+      --success-border: #c3e6cb;
+      --success-text: #155724;
+      --error-bg: #f8d7da;
+      --error-border: #f5c6cb;
+      --error-text: #721c24;
+      --bg: #f4f7f9;
+      --card-bg: #ffffff;
+      --text: #2c3e50;
+      --border: #e1e8ed;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang TC", "Microsoft JhengHei", sans-serif; }
+    body { background-color: var(--bg); color: var(--text); padding: 20px; line-height: 1.6; }
+    .container { max-width: 960px; margin: 0 auto; background: var(--card-bg); padding: 35px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+
+    /* 標題與選單列 */
+    h1 { text-align: center; color: var(--primary); margin-bottom: 8px; font-size: 1.9rem; }
+    .subtitle { text-align: center; color: #6c757d; font-size: 1.05rem; margin-bottom: 25px; }
+
+    /* 開始介面 */
+    #start-screen { text-align: center; padding: 40px 20px; }
+    .control-group { display: flex; justify-content: center; gap: 20px; margin: 25px 0 35px 0; flex-wrap: wrap; }
+    .selector-box { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+    .selector-box label { font-size: 0.9rem; font-weight: 600; color: #495057; }
+    select { padding: 10px 14px; border-radius: 6px; border: 1px solid #ced4da; font-size: 1rem; background: #fff; min-width: 180px; }
+    .start-btn { background: var(--primary); color: #fff; border: none; padding: 14px 45px; border-radius: 8px; font-size: 1.15rem; font-weight: bold; cursor: pointer; transition: 0.2s; }
+    .start-btn:hover { background: var(--primary-hover); transform: translateY(-1px); }
+
+    /* 測驗導航列 */
+    #quiz-screen { display: none; }
+    .quiz-header { display: flex; justify-content: space-between; align-items: center; background: #e9ecef; padding: 12px 20px; border-radius: 8px; margin-bottom: 20px; font-weight: bold; }
+    
+    /* 稅率速查對照表 (Collapsible) */
+    .tax-ref-details { background: #f8f9fa; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 25px; padding: 12px 18px; }
+    .tax-ref-details summary { cursor: pointer; font-weight: bold; color: var(--primary); outline: none; list-style: none; display: flex; align-items: center; justify-content: space-between; }
+    .tax-ref-details summary::-webkit-details-marker { display: none; }
+    .tax-ref-details summary::after { content: "▼"; font-size: 0.8rem; transition: 0.2s; }
+    .tax-ref-details[open] summary::after { transform: rotate(180deg); }
+    .tax-table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 0.92rem; }
+    .tax-table th, .tax-table td { border: 1px solid #dee2e6; padding: 8px 12px; text-align: left; }
+    .tax-table th { background: #e2eafc; }
+
+    /* 題目卡片 */
+    .question-card { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 22px; margin-bottom: 30px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+    .q-main-title { font-size: 1.2rem; font-weight: bold; color: #1a252f; border-left: 5px solid var(--primary); padding-left: 12px; margin-bottom: 12px; }
+    .q-scenario { background: #fdfefe; border: 1px dashed #cbd5e1; padding: 14px; border-radius: 6px; margin-bottom: 18px; line-height: 1.65; }
+
+    /* 子題結構 */
+    .sub-part { background: #fafbfc; border: 1px solid #edf2f7; border-radius: 8px; padding: 14px 16px; margin-bottom: 14px; }
+    .sub-title { font-weight: 600; margin-bottom: 10px; color: #2d3748; }
+    .input-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .num-input { padding: 9px 12px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 1rem; width: 220px; }
+    .num-input:disabled { background: #e2e8f0; cursor: not-allowed; }
+    .sub-btn { background: #4a5568; color: #fff; border: none; padding: 9px 18px; border-radius: 6px; cursor: pointer; font-size: 0.95rem; font-weight: 600; }
+    .sub-btn:hover { background: #2d3748; }
+    .sub-btn:disabled { background: #cbd5e0; cursor: not-allowed; }
+
+    /* 反饋與算式解析 */
+    .feedback-badge { margin-top: 10px; padding: 8px 14px; border-radius: 6px; font-size: 0.95rem; font-weight: bold; display: inline-block; }
+    .correct-feedback { background: var(--success-bg); border: 1px solid var(--success-border); color: var(--success-text); }
+    .wrong-feedback { background: var(--error-bg); border: 1px solid var(--error-border); color: var(--error-text); }
+    .steps-box { background: #fff; border-left: 4px solid var(--primary); padding: 12px 16px; margin-top: 10px; border-radius: 4px; font-size: 0.92rem; color: #334155; line-height: 1.6; }
+
+    /* 成績橫幅與交卷按鈕 */
+    .action-bar { text-align: center; margin-top: 30px; }
+    .submit-quiz-btn { background: #28a745; color: #fff; border: none; padding: 14px 40px; border-radius: 8px; font-size: 1.15rem; font-weight: bold; cursor: pointer; }
+    .submit-quiz-btn:hover { background: #218838; }
+    .retake-btn { background: #17a2b8; color: #fff; border: none; padding: 12px 30px; border-radius: 8px; font-size: 1.05rem; font-weight: bold; cursor: pointer; margin-left: 15px; }
+    .retake-btn:hover { background: #138496; }
+    #score-banner { display: none; padding: 20px; border-radius: 8px; text-align: center; margin-bottom: 25px; font-size: 1.25rem; font-weight: bold; }
+    .score-high { background: var(--success-bg); color: var(--success-text); border: 1px solid var(--success-border); }
+    .score-low { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1 id="app-title">薪俸稅計算互動練習與測驗</h1>
+  <div class="subtitle" id="app-subtitle">主題：稅務計算 - 薪俸稅與暫繳稅</div>
+
+  <!-- PAGE 1: START SCREEN -->
+  <div id="start-screen">
+    <div class="control-group">
+      <div class="selector-box">
+        <label for="lang-select" id="lbl-lang">選擇語言 / Language:</label>
+        <select id="lang-select" onchange="changeLanguage()">
+          <option value="zh">繁體中文 (Traditional Chinese)</option>
+          <option value="en">English</option>
+        </select>
+      </div>
+      <div class="selector-box">
+        <label for="mode-select" id="lbl-mode">模式 / Mode:</label>
+        <select id="mode-select">
+          <option value="exercise">練習模式 (Exercise Mode - 即時批改)</option>
+          <option value="quiz">測驗模式 (Quiz Mode - 交卷批改)</option>
+        </select>
+      </div>
+    </div>
+    <button class="start-btn" id="start-btn" onclick="startQuiz()">開始進入題目 (Start)</button>
+  </div>
+
+  <!-- PAGE 2: QUIZ / EXERCISE SCREEN -->
+  <div id="quiz-screen">
+    <div class="quiz-header">
+      <div><span id="txt-progress">進度：</span> <span id="progress-count">0 / 25 已作答</span></div>
+      <div id="timer-display">時間: 0s</div>
+    </div>
+
+    <!-- 成績評分顯示區 (交卷後呈現) -->
+    <div id="score-banner"></div>
+
+    <!-- 稅率與免稅額速查折疊表 -->
+    <details class="tax-ref-details" id="tax-ref-details">
+      <summary id="txt-ref-summary">📊 點擊展開/收起：香港薪俸稅率與免稅額速查表 (2026/2027 年度)</summary>
+      <div id="ref-table-content"></div>
+    </details>
+
+    <!-- 題目容器 -->
+    <div id="questions-container"></div>
+
+    <div class="action-bar">
+      <button id="final-action-btn" class="submit-quiz-btn" onclick="handleFinalSubmit()">交卷並查看成績</button>
+      <button id="retake-btn" class="retake-btn" style="display:none;" onclick="retakeQuiz()">重新測驗 (Retake)</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  /* ----------------------------------------------------
+     1. 安全正確解答資料庫 (集中防篡改存儲)
+     ---------------------------------------------------- */
+  const quizAnswers = {
+    "1a": "494000",
+    "1b": "60000",
+    "1c": "145000",
+    "1d": "289000",
+    "1e": "47260",
+
+    "2a": "624000",
+    "2b": "73000",
+    "2c": "400000",
+    "2d": "151000",
+    "2e": "10280",
+
+    "3a": "540000",
+    "3b": "102000",
+    "3c": "145000",
+    "3d": "293000",
+    "3e": "43620",
+
+    "4a": "1250000",
+    "4b": "143000",
+    "4c": "932500",
+    "4d": "174500",
+    "4e": "9860",
+
+    "5a": "590000",
+    "5b": "76000",
+    "5c": "200000",
+    "5d": "314000",
+    "5e": "45760"
+  };
+
+  /* ----------------------------------------------------
+     2. 雙語國際化字典 (i18n)
+     ---------------------------------------------------- */
+  const i18n = {
+    zh: {
+      title: "薪俸稅計算互動練習與測驗",
+      subtitle: "主題：稅務計算 - 薪俸稅與暫繳稅",
+      lblLang: "選擇語言 / Language:",
+      lblMode: "模式 / Mode:",
+      optExercise: "練習模式 (即時反饋解說)",
+      optQuiz: "測驗模式 (交卷後統一批改)",
+      startBtn: "開始進入題目 (Start)",
+      progress: "進度：",
+      answered: "已作答",
+      time: "時間: ",
+      refSummary: "📊 點擊展開/收起：香港薪俸稅率與免稅額速查表 (2026/2027 年度)",
+      submitBtnTextQuiz: "交卷並查看評分 (Submit Quiz)",
+      submitBtnTextEx: "完成練習並生成報告 (Finish Exercise)",
+      retakeBtnText: "重新測驗 (Retake)",
+      subSubmitBtn: "核對",
+      correctBadge: "✅ 正確 (+1分)",
+      wrongBadge: "❌ 答案不正確",
+      scoreFormat: "評分報告：你在 25 個子題中答對了 {score} 題！耗時：{time} 秒。",
+      refTableHTML: `
+        <table class="tax-table">
+          <tr><th>項目類別</th><th>具體免稅額 / 扣除項目</th><th>金額 / 上限規定</th></tr>
+          <tr><td rowspan="5"><strong>免稅額 (Allowances)</strong></td><td>基本免稅額 / 單親免稅額</td><td>$145,000</td></tr>
+          <tr><td>已婚人士免稅額</td><td>$290,000</td></tr>
+          <tr><td>子女免稅額 (每名) / 初生子女額外免稅額</td><td>$140,000 / 初生年度額外 $140,000</td></tr>
+          <tr><td>供養兄弟姊妹免稅額 / 傷殘受養人免稅額</td><td>$37,500 / $75,000</td></tr>
+          <tr><td>供養父母免稅額 (60歲或以上 / 55-59歲)</td><td>$55,000 (同住額外+$55,000) / $27,500 (同住額外+$27,500)</td></tr>
+          <tr><td rowspan="3"><strong>指定扣除額 (Deductions)</strong></td><td>強積金強制性供款 (MPF)</td><td>每月 5%，年度扣除上限 $18,000</td></tr>
+          <tr><td>個人進修開支 / 居所貸款利息</td><td>各自扣除上限最高 $100,000</td></tr>
+          <tr><td>長者住宿照顧開支</td><td>上限 $100,000 (不可與供養父母免稅額重複申索)</td></tr>
+          <tr><td><strong>累進稅率 (Progressive)</strong></td><td>首 $50,000 / 次 $50,000 / 次 $50,000 / 次 $50,000 / 餘額</td><td>2% ($1,000) / 6% ($3,000) / 10% ($5,000) / 14% ($7,000) / 17%</td></tr>
+          <tr><td><strong>暫繳稅計算原則</strong></td><td colspan="2">本年度應繳稅款總額 = 本年度稅額 + 明年度暫繳稅額 (同本年度稅額) – 去年已付暫繳稅款</td></tr>
+        </table>
+      `,
+      questions: [
+        {
+          num: 1,
+          title: "題目一：單身人士與居所貸款利息計算",
+          scenario: "陳先生單身，每月基本薪金為 $38,000，年終獲發 1 個月薪金作為花紅（全年共支取 13 個月薪金）。他在本年度支付了居所貸款利息 $42,000。他去年的暫繳稅款為 $15,000。",
+          parts: [
+            { id: "1a", q: "(a) 計算陳先生的全年入息總額 ($)：", step: "全年入息總額 = 底薪 × 13 個月 = $38,000 × 13 = $494,000。" },
+            { id: "1b", q: "(b) 計算陳先生的扣除總額（須計強積金及居所貸款利息）($)：", step: "強積金供款上限為每年 $18,000；居所貸款利息 $42,000。<br>扣除總額 = $18,000 + $42,000 = $60,000。" },
+            { id: "1c", q: "(c) 計算陳先生的免稅總額 ($)：", step: "單身基本免稅額 = $145,000。" },
+            { id: "1d", q: "(d) 計算陳先生的應課稅入息實額 ($)：", step: "應課稅入息實額 = 入息總額 - 扣除總額 - 免稅總額 = $494,000 - $60,000 - $145,000 = $289,000。" },
+            { id: "1e", q: "(e) 計算陳先生本年度應繳稅款總額（連暫繳稅款）($)：", step: "累進稅率：前 $200,000 稅款共 $16,000；餘額 ($289,000 - $200,000) × 17% = $15,130。<br>本年稅款 = $16,000 + $15,130 = $31,130。<br>連暫繳應繳總額 = 本年稅額 + 明年暫繳 - 去年已付暫繳 = $31,130 + $31,130 - $15,000 = $47,260。" }
+          ]
+        },
+        {
+          num: 2,
+          title: "題目二：已婚單薪家庭、個人進修與供養同住長者",
+          scenario: "李先生已婚，妻子為家庭主婦沒有收入。李先生每月薪金為 $52,000，沒有花紅。他本年度支付了認可大學碩士學位課程的個人進修開支 $55,000。他全年與 63 歲的母親同住並由他供養。去年他已繳付的暫繳稅款為 $8,000。",
+          parts: [
+            { id: "2a", q: "(a) 計算李先生的全年入息總額 ($)：", step: "全年入息總額 = $52,000 × 12 = $624,000。" },
+            { id: "2b", q: "(b) 計算李先生的扣除總額（強積金及個人進修開支）($)：", step: "強積金按上限 $18,000 扣除；個人進修開支 $55,000。<br>扣除總額 = $18,000 + $55,000 = $73,000。" },
+            { id: "2c", q: "(c) 計算李先生的免稅總額 ($)：", step: "已婚人士免稅額 $290,000 + 供養 60 歲或以上母親免稅額 $55,000 + 同住額外免稅額 $55,000 = $400,000。" },
+            { id: "2d", q: "(d) 計算李先生的應課稅入息實額 ($)：", step: "應課稅入息實額 = $624,000 - $73,000 - $400,000 = $151,000。" },
+            { id: "2e", q: "(e) 計算李先生本年度應繳稅款總額（連暫繳稅款）($)：", step: "前 $150,000 稅額 = $1,000 + $3,000 + $5,000 = $9,000；餘額 $1,000 × 14% = $140。<br>本年稅額 = $9,140。<br>連暫繳應繳總額 = $9,140 + $9,140 - $8,000 = $10,280。" }
+          ]
+        },
+        {
+          num: 3,
+          title: "題目三：長者住宿照顧開支扣除與佣金收入",
+          scenario: "張小姐單身，每月基本薪金為 $40,000，本年度共獲發佣金 $60,000。她為其 75 歲入住安老院的母親支付長者住宿照顧開支 $84,000（她選擇申索長者住宿照顧開支扣除）。她去年的暫繳稅款為 $20,000。",
+          parts: [
+            { id: "3a", q: "(a) 計算張小姐的全年入息總額 ($)：", step: "入息總額 = 底薪 ($40,000 × 12) + 佣金 $60,000 = $480,000 + $60,000 = $540,000。" },
+            { id: "3b", q: "(b) 計算張小姐的扣除總額（強積金及長者住宿照顧開支）($)：", step: "強積金 $18,000 + 長者住宿照顧開支 $84,000 = $102,000 (小於上限 $100,000，全額扣除)。" },
+            { id: "3c", q: "(c) 計算張小姐的免稅總額 ($)：", step: "基本免稅額 $145,000。(注意：申索該名長者住宿照顧開支後，不可再申索供養父母免稅額)。" },
+            { id: "3d", q: "(d) 計算張小姐的應課稅入息實額 ($)：", step: "應課稅入息實額 = $540,000 - $102,000 - $145,000 = $293,000。" },
+            { id: "3e", q: "(e) 計算張小姐本年度應繳稅款總額（連暫繳稅款）($)：", step: "前 $200,000 累計稅款 $16,000；餘額 ($293,000 - $200,000) × 17% = $15,810。<br>本年稅款 = $31,810。<br>連暫繳應繳總額 = $31,810 + $31,810 - $20,000 = $43,620。" }
+          ]
+        },
+        {
+          num: 4,
+          title: "題目四：雙薪家庭合併評稅（多重受養人、初生嬰兒與多項扣除綜合題）",
+          scenario: "黃先生與黃太太選擇合併評稅。黃先生月薪 $65,000，年終花紅 $50,000；黃太太月薪 $35,000，無花紅。兩人育有 5 歲長子，且在<strong>本年度剛誕下第二名初生兒子</strong>。夫婦全職供養黃先生領取傷殘津貼的 22 歲弟弟，並供養黃太太 62 歲且全年同住的父親。黃先生付進修開支 $24,000 及房貸利息 $68,000；黃太太付進修開支 $15,000。兩人去年暫繳稅總和為 $15,000。",
+          parts: [
+            { id: "4a", q: "(a) 計算夫婦兩人的合共全年入息總額 ($)：", step: "黃先生：($65,000 × 12) + $50,000 = $830,000；黃太太：$35,000 × 12 = $420,000。<br>合共入息總額 = $830,000 + $420,000 = $1,250,000。" },
+            { id: "4b", q: "(b) 計算夫婦兩人的合共扣除總額 ($)：", step: "強積金：$18,000 × 2 = $36,000；房貸利息：$68,000；進修開支：$24,000 + $15,000 = $39,000。<br>扣除總額 = $36,000 + $68,000 + $39,000 = $143,000。" },
+            { id: "4c", q: "(c) 計算夫婦兩人的合共免稅總額 ($)：", step: "已婚人士免稅額 $290,000 + 兩名子女免稅額 ($140,000 × 2 = $280,000) + 初生額外免稅額 $140,000 + 供養弟弟 $37,500 + 傷殘受養人 $75,000 + 同住父親 ($55,000 + $55,000 = $110,000) = $932,500。" },
+            { id: "4d", q: "(d) 計算夫婦兩人的合併應課稅入息實額 ($)：", step: "合併應課稅入息實額 = $1,250,000 - $143,000 - $932,500 = $174,500。" },
+            { id: "4e", q: "(e) 計算夫婦兩人本年度應繳稅款總額（連暫繳稅款）($)：", step: "前 $150,000 稅額 = $9,000；餘額 ($174,500 - $150,000) × 14% = $3,430。<br>本年合併稅額 = $12,430。<br>連暫繳應繳總額 = $12,430 + $12,430 - $15,000 = $9,860。" }
+          ]
+        },
+        {
+          num: 5,
+          title: "題目五：單身人士、供養 55-59 歲同住父親與年終花紅",
+          scenario: "林小姐單身，每月基本薪金為 $45,000，年終獲發花紅 $50,000。她需全職供養一名 58 歲並與她同住的父親。她本年度支付了居所貸款利息 $36,000 及認可個人進修開支 $22,000。去年她已繳付的暫繳稅款為 $25,000。",
+          parts: [
+            { id: "5a", q: "(a) 計算林小姐的全年入息總額 ($)：", step: "入息總額 = 底薪 ($45,000 × 12) + 花紅 $50,000 = $540,000 + $50,000 = $590,000。" },
+            { id: "5b", q: "(b) 計算林小姐的扣除總額（強積金、貸款利息及進修開支）($)：", step: "強積金上限 $18,000 + 居所貸款利息 $36,000 + 個人進修開支 $22,000 = $76,000。" },
+            { id: "5c", q: "(c) 計算林小姐的免稅總額 ($)：", step: "基本免稅額 $145,000 + 供養 55 至 59 歲父親免稅額 $27,500 + 同住額外免稅額 $27,500 = $200,000。" },
+            { id: "5d", q: "(d) 計算林小姐的應課稅入息實額 ($)：", step: "應課稅入息實額 = $590,000 - $76,000 - $200,000 = $314,000。" },
+            { id: "5e", q: "(e) 計算林小姐本年度應繳稅款總額（連暫繳稅款）($)：", step: "前 $200,000 稅額 = $16,000；餘額 ($314,000 - $200,000) × 17% = $19,380。<br>本年稅款 = $16,000 + $19,380 = $35,380。<br>連暫繳應繳總額 = $35,380 + $35,380 - $25,000 = $45,760。" }
+          ]
+        }
+      ]
+    },
+    en: {
+      title: "Salaries Tax Calculation Interactive Quiz",
+      subtitle: "Topic: Tax Computation - Salaries Tax & Provisional Tax",
+      lblLang: "Select Language:",
+      lblMode: "Select Mode:",
+      optExercise: "Exercise Mode (Instant Feedback & Steps)",
+      optQuiz: "Quiz Mode (Bulk Submission & Grading)",
+      startBtn: "Start Quiz",
+      progress: "Progress: ",
+      answered: "answered",
+      time: "Time: ",
+      refSummary: "📊 Click to Expand/Collapse: Tax Rates & Allowances Table (2026/2027)",
+      submitBtnTextQuiz: "Submit Quiz & Get Grade",
+      submitBtnTextEx: "Complete Exercise & View Summary",
+      retakeBtnText: "Retake Quiz",
+      subSubmitBtn: "Check",
+      correctBadge: "✅ Correct (+1 pt)",
+      wrongBadge: "❌ Incorrect",
+      scoreFormat: "Grade Summary: You scored {score} out of 25! Time taken: {time} seconds.",
+      refTableHTML: `
+        <table class="tax-table">
+          <tr><th>Category</th><th>Item / Allowance / Deduction</th><th>Amount / Ceiling</th></tr>
+          <tr><td rowspan="5"><strong>Allowances</strong></td><td>Basic Allowance / Single Parent Allowance</td><td>$145,000</td></tr>
+          <tr><td>Married Person's Allowance</td><td>$290,000</td></tr>
+          <tr><td>Child Allowance (Each) / Additional Newborn Allowance</td><td>$140,000 / Extra $140,000 in birth year</td></tr>
+          <tr><td>Dependent Brother/Sister / Disabled Dependent Allowance</td><td>$37,500 / $75,000</td></tr>
+          <tr><td>Dependent Parent (Age 60+ / Age 55-59)</td><td>$55,000 (+ $55,000 if co-residing) / $27,500 (+ $27,500 if co-residing)</td></tr>
+          <tr><td rowspan="3"><strong>Deductions</strong></td><td>Mandatory MPF Contributions</td><td>5% of salary, max annual deduction $18,000</td></tr>
+          <tr><td>Self-Education Expenses / Home Loan Interest</td><td>Max $100,000 ceiling each</td></tr>
+          <tr><td>Elderly Residential Care Expenses</td><td>Max $100,000 (cannot claim parent allowance concurrently)</td></tr>
+          <tr><td><strong>Progressive Rates</strong></td><td>First $50k / Next $50k / Next $50k / Next $50k / Remainder</td><td>2% ($1,000) / 6% ($3,000) / 10% ($5,000) / 14% ($7,000) / 17%</td></tr>
+          <tr><td><strong>Provisional Tax Rule</strong></td><td colspan="2">Total Tax Payable = Final Tax for Year + Next Year Provisional Tax - Last Year Provisional Tax Paid</td></tr>
+        </table>
+      `,
+      questions: [
+        {
+          num: 1,
+          title: "Question 1: Single Person with Home Loan Interest",
+          scenario: "Mr. Chan is single with a monthly salary of $38,000 and received a 1-month bonus at year-end (13 months total). He paid home loan interest of $42,000. His provisional tax paid last year was $15,000.",
+          parts: [
+            { id: "1a", q: "(a) Calculate Mr. Chan's total annual income ($):", step: "Total Income = $38,000 × 13 months = $494,000." },
+            { id: "1b", q: "(b) Calculate Mr. Chan's total deductions (MPF and Home Loan Interest) ($):", step: "MPF is capped at $18,000; Home Loan Interest = $42,000.<br>Total Deductions = $18,000 + $42,000 = $60,000." },
+            { id: "1c", q: "(c) Calculate Mr. Chan's total allowances ($):", step: "Basic Allowance = $145,000." },
+            { id: "1d", q: "(d) Calculate Mr. Chan's net chargeable income ($):", step: "Net Chargeable Income = $494,000 - $60,000 - $145,000 = $289,000." },
+            { id: "1e", q: "(e) Calculate Mr. Chan's total tax payable for the year (including provisional tax) ($):", step: "Tax on first $200,000 = $16,000; Remainder ($289,000 - $200,000) × 17% = $15,130.<br>Year's Tax = $31,130.<br>Total Payable = $31,130 (Current) + $31,130 (Provisional) - $15,000 (Paid) = $47,260." }
+          ]
+        },
+        {
+          num: 2,
+          title: "Question 2: Married Sole Breadwinner with Elderly Parent and Education",
+          scenario: "Mr. Lee is married, and his wife has no income. Mr. Lee earns $52,000 per month with no bonus. He paid $55,000 in university master's degree self-education expenses. He co-resides with and supports his 63-year-old mother. Provisional tax paid last year was $8,000.",
+          parts: [
+            { id: "2a", q: "(a) Calculate Mr. Lee's total annual income ($):", step: "Total Income = $52,000 × 12 = $624,000." },
+            { id: "2b", q: "(b) Calculate Mr. Lee's total deductions (MPF and Self-Education) ($):", step: "MPF capped at $18,000; Self-Education = $55,000.<br>Total Deductions = $18,000 + $55,000 = $73,000." },
+            { id: "2c", q: "(c) Calculate Mr. Lee's total allowances ($):", step: "Married Person's Allowance $290,000 + Dependent Parent (Age 60+) $55,000 + Additional Co-residing Allowance $55,000 = $400,000." },
+            { id: "2d", q: "(d) Calculate Mr. Lee's net chargeable income ($):", step: "Net Chargeable Income = $624,000 - $73,000 - $400,000 = $151,000." },
+            { id: "2e", q: "(e) Calculate Mr. Lee's total tax payable (including provisional tax) ($):", step: "First $150,000 tax = $9,000; Remainder $1,000 × 14% = $140.<br>Current Tax = $9,140.<br>Total Payable = $9,140 + $9,140 - $8,000 = $10,280." }
+          ]
+        },
+        {
+          num: 3,
+          title: "Question 3: Elderly Residential Care Expenses and Commission",
+          scenario: "Ms. Cheung is single with a monthly basic salary of $40,000 and commissions of $60,000. She paid $84,000 in residential care expenses for her 75-year-old mother living in an elderly home (claiming this deduction). Last year's provisional tax paid was $20,000.",
+          parts: [
+            { id: "3a", q: "(a) Calculate Ms. Cheung's total annual income ($):", step: "Total Income = ($40,000 × 12) + $60,000 = $480,000 + $60,000 = $540,000." },
+            { id: "3b", q: "(b) Calculate Ms. Cheung's total deductions ($):", step: "MPF $18,000 + Elderly Care Expenses $84,000 = $102,000 (fully allowable under $100k cap)." },
+            { id: "3c", q: "(c) Calculate Ms. Cheung's total allowances ($):", step: "Basic Allowance $145,000. (Note: cannot claim parent allowance when care expenses are deducted)." },
+            { id: "3d", q: "(d) Calculate Ms. Cheung's net chargeable income ($):", step: "Net Chargeable Income = $540,000 - $102,000 - $145,000 = $293,000." },
+            { id: "3e", q: "(e) Calculate Ms. Cheung's total tax payable (including provisional tax) ($):", step: "First $200,000 tax = $16,000; Remainder $93,000 × 17% = $15,810.<br>Current Tax = $31,810.<br>Total Payable = $31,810 + $31,810 - $20,000 = $43,620." }
+          ]
+        },
+        {
+          num: 4,
+          title: "Question 4: Dual-Income Couple Joint Assessment (Newborn, Dependents & Deductions)",
+          scenario: "Mr. and Mrs. Wong elect Joint Assessment. Mr. Wong earns $65,000/month plus a $50,000 bonus; Mrs. Wong earns $35,000/month with no bonus. They have a 5-year-old son and <strong>welcomed a newborn son this year</strong>. They support Mr. Wong's disabled 22-year-old brother and Mrs. Wong's 62-year-old co-residing father. Mr. Wong paid $24,000 for studies and $68,000 loan interest; Mrs. Wong paid $15,000 for studies. Total provisional tax paid last year was $15,000.",
+          parts: [
+            { id: "4a", q: "(a) Calculate the couple's combined total income ($):", step: "Mr. Wong: ($65,000 × 12) + $50,000 = $830,000; Mrs. Wong: $35,000 × 12 = $420,000.<br>Combined Income = $830,000 + $420,000 = $1,250,000." },
+            { id: "4b", q: "(b) Calculate the couple's combined deductions ($):", step: "MPF: $18,000 × 2 = $36,000; Loan Interest = $68,000; Self-Education = $24,000 + $15,000 = $39,000.<br>Total Deductions = $36,000 + $68,000 + $39,000 = $143,000." },
+            { id: "4c", q: "(c) Calculate the couple's combined total allowances ($):", step: "Married $290,000 + 2 Children ($140,000 × 2 = $280,000) + Additional Newborn $140,000 + Brother $37,500 + Disabled Dependent $75,000 + Co-residing Father ($55,000 + $55,000 = $110,000) = $932,500." },
+            { id: "4d", q: "(d) Calculate the couple's joint net chargeable income ($):", step: "Net Chargeable Income = $1,250,000 - $143,000 - $932,500 = $174,500." },
+            { id: "4e", q: "(e) Calculate the couple's total tax payable (including provisional tax) ($):", step: "First $150,000 tax = $9,000; Remainder $24,500 × 14% = $3,430.<br>Current Joint Tax = $12,430.<br>Total Payable = $12,430 + $12,430 - $15,000 = $9,860." }
+          ]
+        },
+        {
+          num: 5,
+          title: "Question 5: Single Person Supporting Co-residing Parent (Age 55-59)",
+          scenario: "Ms. Lam is single with a monthly salary of $45,000 and a year-end bonus of $50,000. She supports her 58-year-old father who lives with her. She paid $36,000 in home loan interest and $22,000 in self-education expenses. Her provisional tax paid last year was $25,000.",
+          parts: [
+            { id: "5a", q: "(a) Calculate Ms. Lam's total annual income ($):", step: "Total Income = ($45,000 × 12) + $50,000 = $540,000 + $50,000 = $590,000." },
+            { id: "5b", q: "(b) Calculate Ms. Lam's total deductions ($):", step: "MPF $18,000 + Home Loan Interest $36,000 + Self-Education $22,000 = $76,000." },
+            { id: "5c", q: "(c) Calculate Ms. Lam's total allowances ($):", step: "Basic Allowance $145,000 + Dependent Parent (Age 55-59) $27,500 + Additional Co-residing Allowance $27,500 = $200,000." },
+            { id: "5d", q: "(d) Calculate Ms. Lam's net chargeable income ($):", step: "Net Chargeable Income = $590,000 - $76,000 - $200,000 = $314,000." },
+            { id: "5e", q: "(e) Calculate Ms. Lam's total tax payable (including provisional tax) ($):", step: "First $200,000 tax = $16,000; Remainder ($314,000 - $200,000) × 17% = $19,380.<br>Current Tax = $35,380.<br>Total Payable = $35,380 + $35,380 - $25,000 = $45,760." }
+          ]
+        }
+      ]
+    }
+  };
+
+  /* ----------------------------------------------------
+     3. 測驗執行狀態變數
+     ---------------------------------------------------- */
+  let currentLang = "zh";
+  let currentMode = "exercise";
+  let timerInterval = null;
+  let secondsElapsed = 0;
+  let answeredKeys = new Set();
+  const totalQuestions = 25;
+
+  function changeLanguage() {
+    currentLang = document.getElementById("lang-select").value;
+    updateStaticTexts();
+    if (document.getElementById("quiz-screen").style.display === "block") {
+      renderQuestions();
+    }
+  }
+
+  function updateStaticTexts() {
+    const t = i18n[currentLang];
+    document.getElementById("app-title").textContent = t.title;
+    document.getElementById("app-subtitle").textContent = t.subtitle;
+    document.getElementById("lbl-lang").textContent = t.lblLang;
+    document.getElementById("lbl-mode").textContent = t.lblMode;
+    document.getElementById("start-btn").textContent = t.startBtn;
+    document.getElementById("txt-progress").textContent = t.progress;
+    document.getElementById("txt-ref-summary").textContent = t.refSummary;
+    document.getElementById("ref-table-content").innerHTML = t.refTableHTML;
+
+    // 模式選項
+    const modeSel = document.getElementById("mode-select");
+    modeSel.options[0].text = t.optExercise;
+    modeSel.options[1].text = t.optQuiz;
+
+    document.getElementById("final-action-btn").textContent = (currentMode === "quiz") ? t.submitBtnTextQuiz : t.submitBtnTextEx;
+    document.getElementById("retake-btn").textContent = t.retakeBtnText;
+  }
+
+  function startQuiz() {
+    currentLang = document.getElementById("lang-select").value;
+    currentMode = document.getElementById("mode-select").value;
+
+    document.getElementById("start-screen").style.display = "none";
+    document.getElementById("quiz-screen").style.display = "block";
+
+    updateStaticTexts();
+    renderQuestions();
+
+    // 啟動計時器
+    secondsElapsed = 0;
+    document.getElementById("timer-display").textContent = `${i18n[currentLang].time}0s`;
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+      secondsElapsed++;
+      document.getElementById("timer-display").textContent = `${i18n[currentLang].time}${secondsElapsed}s`;
+    }, 1000);
+  }
+
+  function renderQuestions() {
+    const qData = i18n[currentLang].questions;
+    const container = document.getElementById("questions-container");
+    container.innerHTML = "";
+
+    qData.forEach(q => {
+      const card = document.createElement("div");
+      card.className = "question-card";
+      card.id = `card-q${q.num}`;
+
+      let partsHTML = "";
+      q.parts.forEach(p => {
+        const isAnswered = answeredKeys.has(p.id);
+        const showBtn = (currentMode === "exercise") ? "" : "style='display:none;'";
+
+        partsHTML += `
+          <div class="sub-part" id="part-${p.id}">
+            <div class="sub-title">${p.q}</div>
+            <div class="input-row">
+              <input type="text" id="ans${p.id}" class="num-input" placeholder="" autocomplete="off" oninput="handleInput('${p.id}')">
+              <button id="btn${p.id}" class="sub-btn" ${showBtn} onclick="submitIndividual('${p.id}')">${i18n[currentLang].subSubmitBtn}</button>
+            </div>
+            <div id="feedback${p.id}" class="feedback-badge" style="display:none;"></div>
+            <div id="steps${p.id}" class="steps-box" style="display:none;">
+              <strong>步驟解析：</strong> ${p.step}
+            </div>
+          </div>
+        `;
+      });
+
+      card.innerHTML = `
+        <div class="q-main-title">${q.title}</div>
+        <div class="q-scenario">${q.scenario}</div>
+        <div class="q-sub-container">${partsHTML}</div>
+      `;
+
+      container.appendChild(card);
+    });
+
+    updateProgress();
+    if (window.renderMathInElement) {
+      renderMathInElement(container, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}] });
+    }
+  }
+
+  function handleInput(partId) {
+    const inputVal = document.getElementById(`ans${partId}`).value.trim();
+    if (inputVal.length > 0) {
+      answeredKeys.add(partId);
+    } else {
+      answeredKeys.delete(partId);
+    }
+    updateProgress();
+  }
+
+  function updateProgress() {
+    const countEl = document.getElementById("progress-count");
+    countEl.textContent = `${answeredKeys.size} / ${totalQuestions} ${i18n[currentLang].answered}`;
+  }
+
+  function sanitize(val) {
+    return val.replace(/[\$,\s]/g, "");
+  }
+
+  /* ----------------------------------------------------
+     4. 單題即時批改 (練習模式)
+     ---------------------------------------------------- */
+  function submitIndividual(partId) {
+    const inputEl = document.getElementById(`ans${partId}`);
+    const btnEl = document.getElementById(`btn${partId}`);
+    const feedbackEl = document.getElementById(`feedback${partId}`);
+    const stepsEl = document.getElementById(`steps${partId}`);
+
+    const userVal = sanitize(inputEl.value.trim());
+    const correctVal = quizAnswers[partId];
+
+    if (!userVal) return;
+
+    inputEl.disabled = true;
+    if (btnEl) btnEl.disabled = true;
+
+    if (userVal === correctVal) {
+      feedbackEl.className = "feedback-badge correct-feedback";
+      feedbackEl.innerHTML = i18n[currentLang].correctBadge;
+    } else {
+      feedbackEl.className = "feedback-badge wrong-feedback";
+      feedbackEl.innerHTML = `${i18n[currentLang].wrongBadge} (正確數值：$${Number(correctVal).toLocaleString()})`;
+    }
+
+    feedbackEl.style.display = "inline-block";
+    stepsEl.style.display = "block";
+    answeredKeys.add(partId);
+    updateProgress();
+
+    if (window.renderMathInElement) {
+      renderMathInElement(stepsEl, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}] });
+    }
+  }
+
+  /* ----------------------------------------------------
+     5. 全體提交與成績結算 (測驗模式 / 完成練習)
+     ---------------------------------------------------- */
+  function handleFinalSubmit() {
+    clearInterval(timerInterval);
+    let score = 0;
+
+    Object.keys(quizAnswers).forEach(partId => {
+      const inputEl = document.getElementById(`ans${partId}`);
+      const btnEl = document.getElementById(`btn${partId}`);
+      const feedbackEl = document.getElementById(`feedback${partId}`);
+      const stepsEl = document.getElementById(`steps${partId}`);
+
+      if (inputEl) {
+        inputEl.disabled = true;
+        if (btnEl) btnEl.disabled = true;
+
+        const userVal = sanitize(inputEl.value.trim());
+        const correctVal = quizAnswers[partId];
+
+        if (userVal === correctVal) {
+          score++;
+          feedbackEl.className = "feedback-badge correct-feedback";
+          feedbackEl.innerHTML = i18n[currentLang].correctBadge;
+        } else {
+          feedbackEl.className = "feedback-badge wrong-feedback";
+          feedbackEl.innerHTML = `${i18n[currentLang].wrongBadge} (正確數值：$${Number(correctVal).toLocaleString()})`;
+        }
+
+        feedbackEl.style.display = "inline-block";
+        stepsEl.style.display = "block";
+      }
+    });
+
+    const banner = document.getElementById("score-banner");
+    banner.style.display = "block";
+    banner.className = (score >= 20) ? "score-high" : "score-low";
+    banner.textContent = i18n[currentLang].scoreFormat.replace("{score}", score).replace("{time}", secondsElapsed);
+
+    document.getElementById("final-action-btn").style.display = "none";
+    document.getElementById("retake-btn").style.display = "inline-block";
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  /* ----------------------------------------------------
+     6. 重新測驗 (重設並返回首頁)
+     ---------------------------------------------------- */
+  function retakeQuiz() {
+    answeredKeys.clear();
+    clearInterval(timerInterval);
+    secondsElapsed = 0;
+
+    document.getElementById("score-banner").style.display = "none";
+    document.getElementById("quiz-screen").style.display = "none";
+    document.getElementById("start-screen").style.display = "block";
+    document.getElementById("final-action-btn").style.display = "inline-block";
+    document.getElementById("retake-btn").style.display = "none";
+  }
+
+  // 初始化語言
+  updateStaticTexts();
+</script>
+
+</body>
+</html>
